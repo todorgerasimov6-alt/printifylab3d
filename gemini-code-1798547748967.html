@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PrintifyLab 3D — 3D принтиране по поръчка</title>
+<meta name="description" content="Каталог с 3D принтирани изделия. Изберете модел и цвят, плащане при доставка.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:oklch(.977 .008 95);--fg:oklch(.29 .02 150);--card:#fff;--pri:oklch(.5 .13 145);--pri-fg:#fdfdfd;--sec:oklch(.92 .02 85);--muted:oklch(.94 .015 85);--mfg:oklch(.52 .02 150);--bd:oklch(.89 .02 85);--red:oklch(.55 .2 27);--r:.75rem}
+*{box-sizing:border-box;margin:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+#shopView,#adminView{flex:1}
+h1,h2,h3,.disp{font-family:Unbounded,system-ui,sans-serif}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:72rem;margin:0 auto;padding:0 1.25rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:1px solid var(--pri);background:var(--pri);color:var(--pri-fg);border-radius:.5rem;padding:.5rem 1rem;font-weight:600;cursor:pointer;text-decoration:none;font-size:.9rem;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.o{background:var(--card);color:var(--fg);border-color:var(--bd)}
+.btn.g{background:transparent;border-color:transparent;color:var(--fg)}
+.btn.sm{padding:.3rem .7rem;font-size:.85rem}
+.btn.ic{padding:.4rem .6rem}
+.pill{border-radius:999px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--card) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:1rem;padding-bottom:1rem}
+.logo{font-family:Unbounded,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--pri);font-size:1.1rem;text-decoration:none;display:flex;gap:.5rem;align-items:center}
+.cnt{position:absolute;top:-.5rem;right:-.5rem;background:var(--red);color:#fff;border-radius:999px;padding:0 .45rem;font-size:.75rem;font-weight:700}
+.rel{position:relative}
+.hero{background:var(--sec);border-bottom:1px solid var(--bd);padding:4rem 1.25rem;text-align:center}
+.hero h1{font-size:clamp(1.8rem,4vw,3rem);line-height:1.2;max-width:48rem;margin:0 auto}
+.hero h1 span{color:var(--pri)}
+.hero p{color:var(--mfg);margin-top:1rem}
+main{padding:2.5rem 0}
+.chips{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:2rem}
+.grid{display:grid;gap:1.5rem;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))}
+.card{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;transition:.2s}
+.card:hover{transform:translateY(-4px);border-color:var(--pri);box-shadow:0 10px 30px -12px color-mix(in oklab,var(--pri) 35%,transparent)}
+.tag{position:absolute;left:.75rem;top:.75rem;background:color-mix(in oklab,var(--card) 90%,transparent);color:var(--pri);font-size:.75rem;font-weight:700;padding:.2rem .75rem;border-radius:999px}
+.ph{aspect-ratio:4/3;background:var(--muted)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.body{padding:1.25rem;display:flex;flex-direction:column;flex:1}
+.body h3{font-family:Manrope,sans-serif;font-size:1.1rem}
+.desc{color:var(--mfg);font-size:.9rem;flex:1;margin-top:.25rem}
+.csel{margin-top:.75rem}
+.csel select{padding:.35rem .6rem;font-size:.85rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.8rem}
+.price{font-family:Unbounded,sans-serif;font-weight:700;color:var(--pri);font-size:1.2rem}
+.mut{color:var(--mfg)}
+.small{font-size:.85rem}
+footer{border-top:1px solid var(--bd);background:var(--card);text-align:center;padding:2rem 1.25rem}
+footer a{display:inline-flex;gap:.5rem;align-items:center;margin-top:.5rem;font-family:Unbounded,sans-serif;font-weight:700;color:var(--pri);font-size:1.1rem;text-decoration:none}
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:30;display:none}
+.ov.on{display:block}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(28rem,100%);background:var(--card);z-index:31;overflow-y:auto;transform:translateX(100%);transition:transform .25s,visibility .25s;padding:1.25rem;visibility:hidden}
+.drawer.on{transform:none;visibility:visible;box-shadow:-10px 0 30px rgb(0 0 0/.1)}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.item{display:flex;align-items:center;gap:.6rem;border:1px solid var(--bd);border-radius:.5rem;padding:.75rem;margin-bottom:.6rem}
+.item .f{flex:1;min-width:0}
+.item select{margin-top:.35rem;padding:.25rem .5rem;font-size:.8rem}
+.q{width:1.5rem;text-align:center;font-weight:700}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.25rem}
+.fld{margin-bottom:.8rem}
+input,select,textarea{width:100%;border:1px solid var(--bd);border-radius:.5rem;background:var(--card);padding:.5rem .75rem;font-size:.9rem}
+textarea{min-height:5rem;resize:vertical}
+.total{text-align:right;font-size:1.1rem;font-weight:700;padding-top:.5rem}
+.total span,.pri{color:var(--pri)}
+.w100{width:100%}
+#toast{position:fixed;bottom:1.25rem;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:.7rem 1.1rem;border-radius:.6rem;z-index:50;font-weight:600;font-size:.9rem;display:none;max-width:90%;text-align:center}
+#toast.err{background:var(--red);color:#fff}
+.hide{display:none!important}
+.box{max-width:24rem;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:1.5rem}
+.box h1{font-size:1.4rem;margin-bottom:1rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.3rem;background:var(--muted);padding:.3rem;border-radius:.6rem;margin-bottom:1.5rem;width:fit-content}
+.tabs button{border:0;background:transparent;padding:.4rem .9rem;border-radius:.45rem;cursor:pointer;font-weight:600;font-size:.9rem}
+.tabs button.on{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.1)}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:1rem;margin-bottom:.75rem}
+.panel.done{opacity:.6}
+.ord{display:flex;align-items:flex-start;flex-wrap:wrap;justify-content:space-between;gap:.5rem}
+.cmt{white-space:pre-wrap;background:var(--muted);border-radius:.5rem;padding:.75rem;margin-top:.75rem;font-size:.9rem}
+.prow{display:flex;align-items:center;gap:.75rem}
+.prow img{width:3rem;height:3rem;border-radius:.4rem;object-fit:cover;background:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:.25rem .75rem;font-size:.9rem}
+.chip button{border:0;background:none;cursor:pointer;padding:0 .1rem;font-size:1rem;line-height:1}
+.flex{display:flex;gap:.5rem;flex-wrap:wrap}
+.mw{max-width:36rem}
+.mb{margin-bottom:1rem}
+svg{width:1.1em;height:1.1em;flex:none}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>PrintifyLab 3D</a>
+  <div class="flex">
+    <button class="btn rel" id="cartBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Количка<span class="cnt hide" id="cnt"></span></button>
+    <a class="btn g ic" href="#admin" aria-label="Админ" id="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></a>
+  </div>
+</div></header>
+
+<div id="shopView">
+  <section class="hero">
+    <h1>Качествено <span>3D принтиране</span> по поръчка</h1>
+    <p>Изберете модел от каталога и цвят за всеки продукт. Плащане при доставка.</p>
+  </section>
+  <main class="wrap">
+    <div class="chips" id="chips"></div>
+    <div id="grid"><p class="mut">Зареждане…</p></div>
+  </main>
+</div>
+
+<div id="adminView" class="hide">
+  <main class="wrap">
+    <div class="flex mb" style="justify-content:space-between">
+      <a class="btn g" href="#">← Към магазина</a>
+      <button class="btn o hide" id="logout">Изход</button>
+    </div>
+    <div id="adminBody"></div>
+  </main>
+</div>
+
+<footer>
+  <p class="small mut">За повече информация</p>
+  <a href="tel:0887772995"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>0887772995</a>
+</footer>
+
+<div class="ov" id="ov"></div>
+<aside class="drawer" id="drawer" aria-label="Количка">
+  <div class="dh"><h2 class="disp" style="font-size:1.15rem">Вашата поръчка</h2><button class="btn g ic" id="closeCart" aria-label="Затвори">✕</button></div>
+  <div id="items"></div>
+  <p class="total">Общо: <span id="total">0.00 €</span></p>
+  <p class="small mut mb">Плащането е при доставка (наложен платеж).</p>
+  <form id="orderForm">
+    <div class="fld"><label for="name">Име и фамилия</label><input id="name" name="name" required maxlength="200" placeholder="Иван Иванов"></div>
+    <div class="fld"><label for="phone">Телефон</label><input id="phone" name="phone" type="tel" required maxlength="40" placeholder="0888123456"></div>
+    <div class="fld"><label for="address">Град и адрес / офис на Еконт или Спиди</label><input id="address" name="address" required maxlength="500" placeholder="гр. София, офис Еконт Младост"></div>
+    <div class="fld"><label for="comment">Коментар към поръчката <span class="mut" style="font-weight:400">(по желание)</span></label><textarea id="comment" name="comment" maxlength="1000" placeholder="Допълнителни пожелания или уточнения…"></textarea></div>
+    <button class="btn w100" id="sendBtn" style="padding:.75rem">Изпрати поръчката</button>
+  </form>
+</aside>
+<div id="toast"></div>
+
+<script>
+const U='https://ysukoajacymehaeraphh.supabase.co',K='sb_publishable_I9xsNmu6DHoM2Y5OE54emw_nP10x2Tu',BUCKET='product-images';
+const sb=supabase.createClient(U,K,{global:{fetch:(u,i={})=>{const h=new Headers(i.headers);if(h.get('Authorization')==='Bearer '+K)h.delete('Authorization');h.set('apikey',K);return fetch(u,{...i,headers:h})}}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>Number(n).toFixed(2)+' €';
+let tt;function toast(m,err){const t=$('#toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3500)}
+
+/* ---------- SHOP ---------- */
+let products=[],colors=[],collections=[],cat='Всички';
+let cart=[];try{cart=JSON.parse(localStorage.getItem('pl_cart_eur')||'[]')}catch(e){}
+const save=()=>localStorage.setItem('pl_cart_eur',JSON.stringify(cart));
+const colorOpts=(sel='')=>colors.map(c=>`<option value="${esc(c.name)}"${c.name===sel?' selected':''}>${esc(c.name)}</option>`).join('');
+
+async function loadShop(){
+  const [p,c,k]=await Promise.all([
+    sb.from('products').select('*').order('created_at',{ascending:false}),
+    sb.from('colors').select('*').order('created_at'),
+    sb.from('collections').select('*').order('created_at')]);
+  if(p.error){$('#grid').innerHTML='<p class="mut">Каталогът не можа да се зареди. Проверете интернет връзката.</p>';return}
+  products=p.data.map(x=>({...x,price:Number(x.price)}));colors=c.data||[];collections=k.data||[];
+  const defColor=colors[0]?.name||'';
+  cart=cart.map(i=>{const f=products.find(x=>x.id===i.id);return f?{id:f.id,title:f.title,price:f.price,qty:i.qty,color:i.color&&colors.some(x=>x.name===i.color)?i.color:defColor}:null}).filter(Boolean);save();
+  renderChips();renderGrid();renderCart();
+}
+function renderChips(){
+  if(cat!=='Всички'&&!collections.some(c=>c.name===cat))cat='Всички';
+  $('#chips').innerHTML=['Всички',...collections.map(c=>c.name)].map(n=>`<button class="btn pill ${n===cat?'':'o'}" data-cat="${esc(n)}">${esc(n)}</button>`).join('');
+}
+function renderGrid(){
+  const list=cat==='Всички'?products:products.filter(p=>p.category===cat);
+  $('#grid').className=list.length?'grid':'';
+  const selHtml=colors.length?`<div class="csel"><select aria-label="Изберете цвят" data-pcolor>${colorOpts()}</select></div>`:'';
+  $('#grid').innerHTML=list.length?list.map(p=>`<article class="card"><span class="tag">${esc(p.category)}</span><div class="ph">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.title)}" loading="lazy">`:''}</div><div class="body"><h3>${esc(p.title)}</h3><p class="desc">${esc(p.description)}</p>${selHtml}<div class="row"><span class="price">${eur(p.price)}</span><button class="btn sm" data-add="${p.id}">+ Добави</button></div></div></article>`).join(''):'<p class="mut">Все още няма продукти.</p>';
+}
+function renderCart(){
+  const n=cart.reduce((s,i)=>s+i.qty,0),tot=cart.reduce((s,i)=>s+i.qty*i.price,0);
+  $('#cnt').textContent=n;$('#cnt').classList.toggle('hide',!n);
+  $('#items').innerHTML=cart.length?cart.map((i,idx)=>`<div class="item"><div class="f"><b>${esc(i.title)}</b><div class="small mut">${eur(i.price)}</div>${colors.length?`<select data-cidx="${idx}" aria-label="Цвят за ${esc(i.title)}">${colorOpts(i.color)}</select>`:''}</div><button class="btn o ic" data-q="${idx}" data-d="-1" aria-label="Намали">${i.qty===1?'🗑':'−'}</button><span class="q">${i.qty}</span><button class="btn o ic" data-q="${idx}" data-d="1" aria-label="Увеличи">+</button></div>`).join(''):'<p class="small mut">Количката е празна.</p>';
+  $('#total').textContent=eur(tot);$('#sendBtn').disabled=!cart.length;
+}
+const openCart=o=>{$('#drawer').classList.toggle('on',o);$('#ov').classList.toggle('on',o)};
+$('#cartBtn').onclick=()=>openCart(true);$('#closeCart').onclick=$('#ov').onclick=()=>openCart(false);
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;renderChips();renderGrid();return}
+  const a=e.target.closest('[data-add]');if(a){
+    const p=products.find(x=>x.id===a.dataset.add);
+    const sel=a.closest('.card')?.querySelector('[data-pcolor]');
+    const color=sel?sel.value:(colors[0]?.name||'');
+    const f=cart.find(i=>i.id===p.id&&i.color===color);
+    f?f.qty++:cart.push({id:p.id,title:p.title,price:p.price,qty:1,color});
+    save();renderCart();toast(p.title+(color?' ('+color+')':'')+' е добавен в количката');return
+  }
+  const q=e.target.closest('[data-q]');if(q){
+    const idx=Number(q.dataset.q);
+    if(cart[idx]){cart[idx].qty+=Number(q.dataset.d);if(cart[idx].qty<=0)cart.splice(idx,1);save();renderCart()}
+  }
+});
+document.addEventListener('change',e=>{
+  const s=e.target.closest('[data-cidx]');
+  if(s){const idx=Number(s.dataset.cidx);if(cart[idx]){cart[idx].color=s.value;save()}}
+});
+$('#orderForm').onsubmit=async e=>{
+  e.preventDefault();if(!cart.length)return toast('Количката е празна',1);
+  const f=new FormData(e.target),b=$('#sendBtn');b.disabled=true;b.textContent='Изпращане…';
+  const total=cart.reduce((s,i)=>s+i.qty*i.price,0);
+  const summaryColors=[...new Set(cart.map(i=>i.color).filter(Boolean))].join(', ');
+  const {error}=await sb.from('orders').insert({
+    customer_name:f.get('name').trim(),
+    phone:f.get('phone').trim(),
+    address:f.get('address').trim(),
+    comment:f.get('comment').trim(),
+    color:summaryColors,
+    items:cart.map(i=>({title:i.title,price:i.price,qty:i.qty,color:i.color||''})),
+    total:Number(total.toFixed(2))
+  });
+  b.textContent='Изпрати поръчката';
+  if(error){b.disabled=false;return toast('Поръчката не беше изпратена. Опитайте отново.',1)}
+  cart=[];save();renderCart();e.target.reset();openCart(false);toast('Благодарим! Ще се свържем с вас за потвърждение.');
+};
+
+/* ---------- ADMIN ---------- */
+let tab='orders';
+const AB=()=>$('#adminBody');
+async function route(){
+  const adm=location.hash==='#admin';
+  $('#shopView').classList.toggle('hide',adm);$('#adminView').classList.toggle('hide',!adm);$('#cartBtn').classList.toggle('hide',adm);
+  document.title=adm?'Админ панел — PrintifyLab 3D':'PrintifyLab 3D — 3D принтиране по поръчка';
+  if(!adm)return loadShop();
+  AB().innerHTML='<p class="mut">Зареждане…</p>';
+  const {data:{session}}=await sb.auth.getSession();
+  $('#logout').classList.toggle('hide',!session);
+  if(!session)return loginForm();
+  const {data:r}=await sb.from('user_roles').select('role').eq('user_id',session.user.id);
+  if(!(r||[]).some(x=>x.role==='admin')){AB().innerHTML='<p class="mut">Този акаунт няма достъп до админ панела.</p>';return}
+  panel();
+}
+function loginForm(){
+  AB().innerHTML=`<form class="box" id="lf"><h1>Вход за админ</h1><div class="fld"><label for="em">Имейл</label><input id="em" type="email" required></div><div class="fld"><label for="pw">Парола</label><input id="pw" type="password" required></div><button class="btn w100">Вход</button></form>`;
+  $('#lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+    const {error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});
+    b.disabled=false;if(error)return toast('Грешен имейл или парола',1);route()};
+}
+$('#logout').onclick=async()=>{await sb.auth.signOut();route()};
+const TABS={orders:'Поръчки',products:'Продукти',add:'Добави продукт',collections:'Колекции',colors:'Цветове'};
+function panel(){
+  AB().innerHTML=`<div class="tabs">${Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div><div id="tabBody"></div>`;
+  AB().querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;panel()});
+  ({orders,products:prods,add:addForm,collections:cols,colors:clrs})[tab]();
+}
+const TB=()=>$('#tabBody');
+async function orders(){
+  const {data=[]}=await sb.from('orders').select('*').order('created_at',{ascending:false});
+  if(!data?.length){TB().innerHTML='<p class="mut">Няма поръчки.</p>';return}
+  TB().innerHTML=data.map(o=>`<div class="panel ${o.status==='done'?'done':''}"><div class="ord"><div><b>${esc(o.customer_name)} · ${esc(o.phone)}</b><div class="small mut">${esc(o.address)}</div><div class="small">${o.color?`Цветове: <b>${esc(o.color)}</b> · `:''}${new Date(o.created_at).toLocaleString('bg-BG')}</div></div><div class="flex"><button class="btn sm ${o.status==='done'?'o':''}" data-tog="${o.id}" data-s="${esc(o.status)}">${o.status==='done'?'Изпълнена':'Маркирай изпълнена'}</button><button class="btn o ic" data-delo="${o.id}" aria-label="Изтрий">🗑</button></div></div><ul class="small" style="margin-top:.5rem;padding-left:1.1rem">${(o.items||[]).map(i=>`<li>${i.qty} × ${esc(i.title)}${i.color?` — <b>${esc(i.color)}</b>`:''} — ${eur(i.price)}</li>`).join('')}</ul>${o.comment?`<p class="cmt"><b>Коментар:</b> ${esc(o.comment)}</p>`:''}<p class="pri" style="font-weight:700;margin-top:.3rem">Общо: ${eur(o.total)}</p></div>`).join('');
+  TB().querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{await sb.from('orders').update({status:b.dataset.s==='done'?'new':'done'}).eq('id',b.dataset.tog);orders()});
+  TB().querySelectorAll('[data-delo]').forEach(b=>b.onclick=async()=>{if(!confirm('Изтриване на поръчката?'))return;await sb.from('orders').delete().eq('id',b.dataset.delo);orders()});
+}
+async function prods(){
+  const {data=[]}=await sb.from('products').select('*').order('created_at',{ascending:false});
+  TB().innerHTML=data?.length?data.map(p=>`<div class="panel prow"><img src="${esc(p.image_url)}" alt=""><div style="flex:1"><b>${esc(p.title)}</b><div class="small mut">${esc(p.category)} · ${eur(p.price)}</div></div><button class="btn o ic" data-delp="${p.id}" aria-label="Изтрий">🗑</button></div>`).join(''):'<p class="mut">Няма продукти.</p>';
+  TB().querySelectorAll('[data-delp]').forEach(b=>b.onclick=async()=>{if(!confirm('Изтриване на продукта?'))return;const {error}=await sb.from('products').delete().eq('id',b.dataset.delp);if(error)return toast('Неуспешно изтриване',1);toast('Продуктът е изтрит');prods()});
+}
+async function addForm(){
+  const c=(await sb.from('collections').select('*').order('created_at')).data||[];
+  TB().innerHTML=`<form class="mw" id="af"><div class="fld"><label for="ti">Заглавие</label><input id="ti" name="title" required placeholder="Коледна елхичка 3D"></div><div class="fld"><label for="ca">Колекция</label><select id="ca" name="category" required ${c.length?'':'disabled'}>${c.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select>${c.length?'':'<p class="small mut">Първо добавете колекция от раздел „Колекции“.</p>'}</div><div class="fld"><label for="pr">Цена (€)</label><input id="pr" name="price" type="number" step="0.01" min="0" required></div><div class="fld"><label for="fi">Снимка (файл или линк)</label><input id="fi" name="file" type="file" accept="image/*" style="margin-bottom:.4rem"><input name="url" placeholder="или поставете линк към снимка"></div><div class="fld"><label for="de">Описание</label><textarea id="de" name="description" rows="3"></textarea></div><button class="btn" ${c.length?'':'disabled'}>Добави в магазина</button></form>`;
+  $('#af').onsubmit=async e=>{
+    e.preventDefault();const form=e.target,f=new FormData(form),b=form.querySelector('button');b.disabled=true;b.textContent='Добавяне…';
+    const done=m=>{b.disabled=false;b.textContent='Добави в магазина';if(m)toast(m,1)};
+    let image_url=(f.get('url')||'').trim();const file=f.get('file');
+    if(file&&file.size){const path=crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9.]/g,'_');
+      const up=await sb.storage.from(BUCKET).upload(path,file);if(up.error)return done('Снимката не можа да се качи');
+      const s=await sb.storage.from(BUCKET).createSignedUrl(path,315360000);image_url=s.data?.signedUrl||''}
+    const {error}=await sb.from('products').insert({title:f.get('title').trim(),category:f.get('category'),price:Number(f.get('price')),description:(f.get('description')||'').trim(),image_url});
+    if(error)return done('Неуспешно добавяне');done();form.reset();toast('Продуктът е добавен');
+  };
+}
+function chipList(rows,attr){return rows.map(r=>`<span class="chip">${esc(r.name)}<button ${attr}="${r.id}" data-n="${esc(r.name)}" aria-label="Премахни ${esc(r.name)}">×</button></span>`).join('')}
+async function cols(){
+  const {data=[]}=await sb.from('collections').select('*').order('created_at');
+  TB().innerHTML=`<div class="mw"><p class="small mut mb">Колекциите са разделите, които клиентите виждат в магазина.</p><div class="flex mb">${chipList(data||[],'data-delc')}</div>${data?.length?'':'<p class="small mut mb">Все още няма колекции.</p>'}<form class="flex" id="cf" style="flex-wrap:nowrap"><input id="cn" placeholder="Нова колекция" maxlength="80" required><button class="btn">Добави</button></form></div>`;
+  $('#cf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('collections').insert({name:$('#cn').value.trim()});if(error)return toast('Колекцията не можа да се добави. Проверете дали вече съществува.',1);toast('Колекцията е добавена');cols()};
+  TB().querySelectorAll('[data-delc]').forEach(b=>b.onclick=async()=>{const n=b.dataset.n;if(!confirm(`Изтриване на колекция „${n}“?`))return;
+    const {count,error:ce}=await sb.from('products').select('id',{count:'exact',head:true}).eq('category',n);
+    if(ce)return toast('Колекцията не можа да бъде проверена. Опитайте отново.',1);if(count>0)return toast('Първо изтрийте продуктите в тази колекция.',1);
+    const {error}=await sb.from('collections').delete().eq('id',b.dataset.delc);if(error)return toast('Колекцията не можа да бъде изтрита',1);toast('Колекцията е изтрита');cols()});
+}
+async function clrs(){
+  const {data=[]}=await sb.from('colors').select('*').order('created_at');
+  TB().innerHTML=`<div class="mw"><div class="flex mb">${chipList(data||[],'data-delk')}</div><form class="flex" id="kf" style="flex-wrap:nowrap"><input id="kn" placeholder="Нов цвят" maxlength="80" required><button class="btn">Добави</button></form></div>`;
+  $('#kf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('colors').insert({name:$('#kn').value.trim()});if(error)return toast('Неуспешно добавяне',1);clrs()};
+  TB().querySelectorAll('[data-delk]').forEach(b=>b.onclick=async()=>{await sb.from('colors').delete().eq('id',b.dataset.delk);clrs()});
+}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
